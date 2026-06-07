@@ -7,10 +7,13 @@
 const { execSync, spawn } = require('child_process');
 const path = require('path');
 const fs = require('fs');
+const os = require('os');
 
 const packageDir = __dirname.replace(/[\\/]scripts$/, '');
 const pythonSourceDir = path.join(packageDir, 'ffmcp');
 const setupPy = path.join(packageDir, 'setup.py');
+const probeCwd = os.tmpdir();
+const probeTimeout = 30000;
 
 console.log('📦 ffmcp: Installing Python dependencies...');
 
@@ -38,20 +41,19 @@ try {
 }
 
 // Use virtual environment approach to avoid externally-managed-environment error
-const os = require('os');
 const venvPath = path.join(os.homedir(), '.ffmcp-venv');
 const venvPython = path.join(venvPath, process.platform === 'win32' ? 'Scripts\\python.exe' : 'bin/python');
 
 // Check if Python ffmcp is already installed (either in venv or system)
 let ffmcpInstalled = false;
 try {
-  execSync(`${pythonCmd} -m ffmcp.cli --version 2>&1`, { stdio: 'pipe', timeout: 2000 });
+  execSync(`${pythonCmd} -m ffmcp.cli --version 2>&1`, { stdio: 'pipe', timeout: probeTimeout, cwd: probeCwd });
   ffmcpInstalled = true;
 } catch (e) {
   // Check venv
   if (fs.existsSync(venvPython)) {
     try {
-      execSync(`"${venvPython}" -m ffmcp.cli --version 2>&1`, { stdio: 'pipe', timeout: 2000 });
+      execSync(`"${venvPython}" -m ffmcp.cli --version 2>&1`, { stdio: 'pipe', timeout: probeTimeout, cwd: probeCwd });
       ffmcpInstalled = true;
     } catch (e2) {
       // Not in venv either
@@ -134,7 +136,7 @@ try {
   
   // Verify installation
   try {
-    execSync(`"${venvPython}" -m ffmcp.cli --version 2>&1`, { stdio: 'pipe', timeout: 2000 });
+    execSync(`"${venvPython}" -m ffmcp.cli --version 2>&1`, { stdio: 'pipe', timeout: probeTimeout, cwd: probeCwd });
     console.log('✅ Installation verified.');
   } catch (e) {
     console.warn('⚠️  Warning: Installation completed but verification failed.');
@@ -151,4 +153,3 @@ try {
   console.error(`  pip install -r "${path.join(packageDir, 'requirements.txt')}"`);
   process.exit(1);
 }
-

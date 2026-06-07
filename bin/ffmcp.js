@@ -6,6 +6,7 @@
 
 const { spawn } = require('child_process');
 const { execSync } = require('child_process');
+const PROBE_TIMEOUT_MS = 30000;
 
 // Forward all arguments to Python ffmcp
 const args = process.argv.slice(2);
@@ -26,7 +27,7 @@ function findPythonFfmcp() {
   
   if (fs.existsSync(venvPython)) {
     try {
-      execSync(`"${venvPython}" -m ffmcp.cli --version 2>&1`, { stdio: 'pipe', timeout: 2000 });
+      execSync(`"${venvPython}" -m ffmcp.cli --version 2>&1`, { stdio: 'pipe', timeout: PROBE_TIMEOUT_MS });
       return [venvPython, ['-m', 'ffmcp.cli', ...args]];
     } catch (e) {
       // Venv exists but ffmcp not installed, continue to other options
@@ -35,12 +36,12 @@ function findPythonFfmcp() {
   
   // Check if python3 -m ffmcp.cli works (system install)
   try {
-    execSync('python3 -m ffmcp.cli --version 2>&1', { stdio: 'pipe', timeout: 2000 });
+    execSync('python3 -m ffmcp.cli --version 2>&1', { stdio: 'pipe', timeout: PROBE_TIMEOUT_MS });
     return ['python3', ['-m', 'ffmcp.cli', ...args]];
   } catch (e) {
     // Try python (without 3) as fallback
     try {
-      execSync('python -m ffmcp.cli --version 2>&1', { stdio: 'pipe', timeout: 2000 });
+      execSync('python -m ffmcp.cli --version 2>&1', { stdio: 'pipe', timeout: PROBE_TIMEOUT_MS });
       return ['python', ['-m', 'ffmcp.cli', ...args]];
     } catch (e2) {
       // Try direct ffmcp command, but check it's not this npm wrapper
@@ -95,4 +96,3 @@ child.on('error', (error) => {
 child.on('exit', (code) => {
   process.exit(code || 0);
 });
-
